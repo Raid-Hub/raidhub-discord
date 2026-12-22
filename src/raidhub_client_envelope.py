@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from .log import raidhub_api
-from .raidhub_client_types import RaidHubEnvelopeCode
+from .raidhub_client_types import RaidHubApiFailure, RaidHubEnvelopeCode
 
 
 def normalize_envelope_response(
@@ -18,37 +18,28 @@ def normalize_envelope_response(
     if 200 <= status < 300:
         if isinstance(data, dict):
             return data
-        raidhub_api.warn(
+        error_id = raidhub_api.error(
             "RAIDHUB_API_NON_JSON_SUCCESS",
-            None,
-            {
-                "base_url": base_url,
-                "method": method,
-                "path": path,
-                "http_status": status,
-                "body_preview": response_text[:200],
-            },
+            RaidHubApiFailure(RaidHubEnvelopeCode.NON_JSON_RESPONSE),
+            {"base_url": base_url, "method": method, "path": path, "http_status": status},
         )
         return {
             "success": False,
             "code": RaidHubEnvelopeCode.NON_JSON_RESPONSE.value,
+            "errorId": error_id,
             "error": {"message": response_text[:500], "httpStatus": status},
         }
 
     if status >= 500:
-        raidhub_api.warn(
+        error_id = raidhub_api.error(
             "RAIDHUB_API_SERVER_ERROR_RESPONSE",
-            None,
-            {
-                "base_url": base_url,
-                "method": method,
-                "path": path,
-                "http_status": status,
-            },
+            RaidHubApiFailure(RaidHubEnvelopeCode.RAIDHUB_API_SERVER_ERROR),
+            {"base_url": base_url, "method": method, "path": path, "http_status": status},
         )
         return {
             "success": False,
             "code": RaidHubEnvelopeCode.RAIDHUB_API_SERVER_ERROR.value,
+            "errorId": error_id,
             "error": {"httpStatus": status},
         }
 
@@ -69,19 +60,14 @@ def normalize_envelope_response(
         )
         return data
 
-    raidhub_api.warn(
+    error_id = raidhub_api.error(
         "RAIDHUB_API_CLIENT_ERROR_RESPONSE",
-        None,
-        {
-            "base_url": base_url,
-            "method": method,
-            "path": path,
-            "http_status": status,
-            "body_preview": response_text[:200],
-        },
+        RaidHubApiFailure(RaidHubEnvelopeCode.RAIDHUB_API_CLIENT_ERROR),
+        {"base_url": base_url, "method": method, "path": path, "http_status": status},
     )
     return {
         "success": False,
         "code": RaidHubEnvelopeCode.RAIDHUB_API_CLIENT_ERROR.value,
+        "errorId": error_id,
         "error": {"httpStatus": status},
     }

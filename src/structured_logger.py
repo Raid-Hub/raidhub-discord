@@ -10,7 +10,8 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import datetime, timezone
+import uuid
+from datetime import UTC, datetime
 from typing import Any, TextIO
 
 import sentry_sdk
@@ -61,7 +62,7 @@ def _format_logfmt_value(value: Any) -> str:
 def _timestamp_utc() -> str:
     # Match Go RFC3339Nano-style UTC (microsecond precision; Python has no true ns in datetime).
     return (
-        datetime.now(timezone.utc)
+        datetime.now(UTC)
         .isoformat(timespec="microseconds")
         .replace("+00:00", "Z")
     )
@@ -84,10 +85,17 @@ class Logger:
         stream.write(line)
         stream.flush()
 
-    def _capture_sentry(self, *, log_key: str, err: BaseException, fields: dict[str, Any]) -> None:
-        if sentry_sdk.Hub.current.client is None:
+    def _capture_sentry(
+        self, *, log_key: str, err: BaseException, fields: dict[str, Any], error_id: str
+    ) -> None:
+        if not sentry_sdk.get_client().is_active():
             return
-        with sentry_sdk.push_scope() as scope:
+        with sentry_sdk.isolation_scope() as isolation, sentry_sdk.new_scope() as scope:
+            # Drop the inherited request, user, and breadcrumbs so an interaction payload
+            # (user ids, interaction token) cannot ride along on the event.
+            isolation.clear()
+            scope.clear()
+            scope.set_tag("error_id", error_id)
             scope.set_tag("logger", self.prefix)
             scope.set_tag("log_key", log_key)
             for k, v in fields.items():
@@ -114,12 +122,16 @@ class Logger:
         merged["error"] = str(err) if err else "<nil>"
         self._emit(_LEVEL_WARN, sys.stderr, key, merged)
 
-    def error(self, key: str, err: BaseException, fields: dict[str, Any] | None = None) -> None:
+    def error(self, key: str, err: BaseException, fields: dict[str, Any] | None = None) -> str:
+        """Log and report to Sentry; returns the short error id shown to users and tagged on the event."""
+        error_id = uuid.uuid4().hex[:8]
         merged = dict(fields or {})
         merged["error"] = str(err)
+        merged["error_id"] = error_id
         if _should_log("error"):
             self._emit(_LEVEL_ERROR, sys.stderr, key, merged)
-        self._capture_sentry(log_key=key, err=err, fields=merged)
+        self._capture_sentry(log_key=key, err=err, fields=merged, error_id=error_id)
+        return error_id
 
     def fatal(self, key: str, err: BaseException | None, fields: dict[str, Any] | None = None) -> None:
         merged = dict(fields or {})

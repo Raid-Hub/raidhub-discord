@@ -5,13 +5,13 @@ import re
 from typing import Any
 
 from ..raidhub_client import RaidHubClient, discord_invocation_context
-from .subscribe_resolution import format_player_display_name
-from .subscription_routes import SUB_ROUTE_STATUS
 from .shared import (
     base_embed,
     discord_message_for_failed_envelope,
     iso_to_discord_relative,
 )
+from .subscribe_resolution import format_player_display_name
+from .subscription_routes import SUB_ROUTE_STATUS
 
 
 def subscription_active_player_ids(inner: dict[str, Any]) -> list[str]:
@@ -545,7 +545,7 @@ def subscription_envelope_error_message(env: dict[str, Any]) -> str:
             "RaidHub could not validate the payload. Check **targets.players** / **targets.clans** "
             "(numeric membership id / group id and optional rule fields)."
         )
-    return discord_message_for_failed_envelope(code, "")
+    return discord_message_for_failed_envelope(code, "", env.get("errorId"))
 
 
 def _comma_separated_digit_ids(raw: str) -> list[str]:

@@ -5,12 +5,32 @@ from typing import Any
 from ..config import Settings
 from ..prom_metrics import observe_deferred_completion
 from ..raidhub_client import RaidHubClient, discord_invocation_context
+from .shared import (
+    USER_FACING_GENERIC,
+    application_id,
+    error_embed,
+    flatten_options,
+    patch_discord_followup_best_effort,
+    report_deferred_exception,
+    require_manage_webhooks_or_warn,
+    success_embed,
+    warn_embed,
+)
 from .subscribe_resolution import (
     bungie_emblem_url,
     format_player_display_name,
     parse_clan_group_id,
     resolve_player_membership_id,
     resolve_player_subscription_row,
+)
+from .subscription_helpers import (
+    clan_put_targets_from_status,
+    fetch_subscription_status_envelope,
+    format_clan_display_name,
+    player_put_targets_from_status,
+    subscription_active_clan_ids,
+    subscription_active_player_ids,
+    subscription_envelope_error_message,
 )
 from .subscription_messages import (
     CLAN_ID_NOT_RECOGNIZED_TITLE,
@@ -24,27 +44,7 @@ from .subscription_messages import (
     UNSUBSCRIBE_PLAYER_TITLE,
     unsubscribe_success_description,
 )
-from .subscription_helpers import (
-    clan_put_targets_from_status,
-    fetch_subscription_status_envelope,
-    format_clan_display_name,
-    player_put_targets_from_status,
-    subscription_active_clan_ids,
-    subscription_active_player_ids,
-    subscription_envelope_error_message,
-)
 from .subscription_routes import SUB_ROUTE_DELETE, SUB_ROUTE_PUT
-from .shared import (
-    USER_FACING_GENERIC,
-    application_id,
-    error_embed,
-    flatten_options,
-    patch_discord_followup_best_effort,
-    report_deferred_exception,
-    require_manage_webhooks_or_warn,
-    success_embed,
-    warn_embed,
-)
 
 
 async def run_unsubscribe_deferred(
@@ -121,7 +121,7 @@ async def run_unsubscribe_deferred(
                 "RaidHub alerts are now turned off for this channel.",
             ),
         )
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         outcome = "error"
         await report_deferred_exception(
             command="unsubscribe",
@@ -262,7 +262,7 @@ async def run_unsubscribe_player_deferred(
                 thumbnail_url=bungie_emblem_url(str(prow.get("iconPath") or "")),
             ),
         )
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         outcome = "error"
         await report_deferred_exception(
             command="unsubscribe-player",
@@ -402,7 +402,7 @@ async def run_unsubscribe_clan_deferred(
                 thumbnail_url=c_thumb,
             ),
         )
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         outcome = "error"
         await report_deferred_exception(
             command="unsubscribe-clan",
