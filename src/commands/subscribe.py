@@ -9,30 +9,6 @@ from typing import Any
 from ..config import Settings
 from ..prom_metrics import observe_deferred_completion
 from ..raidhub_client import RaidHubClient, discord_invocation_context
-from .subscribe_resolution import (
-    bungie_emblem_url,
-    format_player_display_name,
-    parse_clan_group_id,
-    resolve_player_subscription_row,
-)
-from .subscription_messages import (
-    CLAN_ID_NOT_RECOGNIZED_TITLE,
-    PLAYER_NOT_FOUND_TITLE,
-    SUBSCRIBE_COMMAND_TITLE,
-    SUBSCRIBE_FAILED_TITLE,
-    SUBSCRIPTION_SAVED_TITLE,
-    subscribe_success_description,
-)
-from .subscription_helpers import (
-    clan_target_from_subscribe_leaf,
-    fetch_subscription_status_envelope,
-    format_clan_display_name,
-    merge_clan_subscribe_put_body,
-    merge_player_subscribe_put_body,
-    player_target_from_subscribe_leaf,
-    subscription_envelope_error_message,
-)
-from .subscription_routes import SUB_ROUTE_PUT
 from .shared import (
     USER_FACING_GENERIC,
     application_id,
@@ -44,6 +20,30 @@ from .shared import (
     success_embed,
     warn_embed,
 )
+from .subscribe_resolution import (
+    bungie_emblem_url,
+    format_player_display_name,
+    parse_clan_group_id,
+    resolve_player_subscription_row,
+)
+from .subscription_helpers import (
+    clan_target_from_subscribe_leaf,
+    fetch_subscription_status_envelope,
+    format_clan_display_name,
+    merge_clan_subscribe_put_body,
+    merge_player_subscribe_put_body,
+    player_target_from_subscribe_leaf,
+    subscription_envelope_error_message,
+)
+from .subscription_messages import (
+    CLAN_ID_NOT_RECOGNIZED_TITLE,
+    PLAYER_NOT_FOUND_TITLE,
+    SUBSCRIBE_COMMAND_TITLE,
+    SUBSCRIBE_FAILED_TITLE,
+    SUBSCRIPTION_SAVED_TITLE,
+    subscribe_success_description,
+)
+from .subscription_routes import SUB_ROUTE_PUT
 
 
 async def run_subscribe_deferred(
@@ -240,7 +240,7 @@ async def run_subscribe_deferred(
                 thumbnail_url=c_thumb,
             )
         await patch_discord_followup_best_effort(app_id, token, msg)
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         outcome = "error"
         await report_deferred_exception(
             command="subscribe",
@@ -254,4 +254,4 @@ async def run_subscribe_deferred(
         observe_deferred_completion(command="subscribe", outcome=outcome)
 
 
-__all__ = ["run_subscribe_deferred", "parse_clan_group_id"]
+__all__ = ["parse_clan_group_id", "run_subscribe_deferred"]
