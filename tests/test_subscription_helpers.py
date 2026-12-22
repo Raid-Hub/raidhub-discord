@@ -71,7 +71,7 @@ class SubscriptionEnvelopeErrorMessageTests(unittest.TestCase):
         )
         self.assertIn("Manage Webhooks", msg)
         msg2 = subscription_envelope_error_message({"code": "BodyValidationError"})
-        self.assertIn("digits only", msg2)
+        self.assertIn("could not validate the payload", msg2)
 
     def test_unknown_code_uses_generic_mapping(self) -> None:
         msg = subscription_envelope_error_message({"code": "RaidHubApiUnreachable"})

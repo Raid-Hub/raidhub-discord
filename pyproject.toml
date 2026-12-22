@@ -29,7 +29,8 @@ include = ["src"]
 [project.optional-dependencies]
 dev = [
   "ruff",
-  "mypy"
+  "mypy",
+  "pytest"
 ]
 
 [tool.ruff]

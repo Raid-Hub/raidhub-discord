@@ -33,3 +33,6 @@ jobs:
 
       - name: Type check
         run: python -m mypy src
+
+      - name: Test
+        run: python -m pytest
