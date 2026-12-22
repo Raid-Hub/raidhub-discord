@@ -77,7 +77,7 @@ async def player_search_render_from_state(
     if not env.get("success"):
         code = str(env.get("code", "Error"))
         return {
-            "content": discord_message_for_failed_envelope(code, ""),
+            "content": discord_message_for_failed_envelope(code, "", env.get("errorId")),
             "components": [],
         }
 
