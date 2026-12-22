@@ -18,13 +18,14 @@ from .commands import (
     run_subscription_deferred,
     run_unsubscribe_deferred,
 )
-from .config import Settings, get_settings
+from .config import AuthMode, Settings, get_settings
 from .discord_auth import verify_discord_signature_with_reason
 from .log import ingress
 from .pagination import try_handle_pager_component
 from .prom_metrics import metrics_response, observe_interaction
 from .raidhub_client import RaidHubClient
 from .sentry_init import init_sentry
+from .token_provider import ClientCredentialsTokenProvider
 
 CommandHandler = Callable[[dict[str, Any], RaidHubClient, Settings], Awaitable[None]]
 
@@ -33,10 +34,30 @@ def create_app() -> FastAPI:
     settings = get_settings()
     init_sentry(settings)
 
+    token_provider = None
+    if settings.raidhub_auth_mode is AuthMode.CLIENT_CREDENTIALS:
+        missing = [
+            name
+            for name, value in (
+                ("AUTH_URL", settings.auth_url),
+                ("AUTH_CLIENT_ID", settings.auth_client_id),
+                ("AUTH_CLIENT_SECRET", settings.auth_client_secret),
+            )
+            if not value
+        ]
+        if missing:
+            raise RuntimeError(
+                f"RAIDHUB_AUTH_MODE=client_credentials requires {', '.join(missing)}"
+            )
+        token_provider = ClientCredentialsTokenProvider(
+            settings.auth_url, settings.auth_client_id, settings.auth_client_secret
+        )
+
     raidhub = RaidHubClient(
         settings.raidhub_api_base_url,
         settings.raidhub_jwt_secret,
         api_key=settings.raidhub_api_key,
+        token_provider=token_provider,
     )
     register_player_search_pager(raidhub)
 

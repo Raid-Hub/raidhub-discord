@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import json as json_codec
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -9,8 +11,10 @@ import jwt
 from .log import raidhub_api
 from .raidhub_client_envelope import normalize_envelope_response
 from .raidhub_client_types import RaidHubEnvelopeCode
+from .token_provider import ClientCredentialsTokenProvider
 
 DISCORD_AUTH_SCHEME = "Discord"
+DISCORD_CONTEXT_HEADER = "x-raidhub-discord-context"
 
 
 def discord_invocation_context(
@@ -43,10 +47,26 @@ def discord_invocation_context(
 
 
 class RaidHubClient:
-    def __init__(self, base_url: str, jwt_secret: str, *, api_key: str = "") -> None:
+    """
+    Calls the RaidHub API with an API key plus either a short Discord-context JWT signed
+    with a shared secret (``jwt_secret``) or a bearer token from ``token_provider``. When
+    a token provider is set it takes precedence and the secret is unused.
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        jwt_secret: str,
+        *,
+        api_key: str = "",
+        token_provider: ClientCredentialsTokenProvider | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._jwt_secret = jwt_secret
         self._api_key = api_key
+        self._token_provider = token_provider
+        self._transport = transport
 
     def _sign_discord_jwt(self, discord_context: dict[str, Any]) -> str:
         now = datetime.now(tz=UTC)
@@ -57,15 +77,60 @@ class RaidHubClient:
         }
         return jwt.encode(payload, self._jwt_secret, algorithm="HS256")
 
-    def _headers(self, discord_context: dict[str, Any] | None = None) -> dict[str, str]:
+    def _headers(
+        self,
+        discord_context: dict[str, Any] | None = None,
+        *,
+        bearer_token: str | None = None,
+    ) -> dict[str, str]:
         headers: dict[str, str] = {}
         if self._api_key:
             headers["x-api-key"] = self._api_key
-        if discord_context:
+        if bearer_token is not None:
+            headers["authorization"] = f"Bearer {bearer_token}"
+            if discord_context:
+                encoded = json_codec.dumps(discord_context, separators=(",", ":"))
+                headers[DISCORD_CONTEXT_HEADER] = (
+                    base64.urlsafe_b64encode(encoded.encode()).decode().rstrip("=")
+                )
+        elif discord_context:
             headers["authorization"] = (
                 f"{DISCORD_AUTH_SCHEME} {self._sign_discord_jwt(discord_context)}"
             )
         return headers
+
+    async def _send(
+        self,
+        method: str,
+        path: str,
+        *,
+        timeout: float,
+        params: dict[str, Any] | None = None,
+        json: dict[str, Any] | list[Any] | None = None,
+        discord_context: dict[str, Any] | None = None,
+    ) -> httpx.Response:
+        async with httpx.AsyncClient(
+            base_url=self._base_url, timeout=timeout, transport=self._transport
+        ) as client:
+            token = await self._token_provider.get_token() if self._token_provider else None
+            response = await client.request(
+                method,
+                path,
+                params=params,
+                json=json,
+                headers=self._headers(discord_context, bearer_token=token),
+            )
+            if response.status_code == 401 and self._token_provider and token is not None:
+                self._token_provider.invalidate(token)
+                token = await self._token_provider.get_token()
+                response = await client.request(
+                    method,
+                    path,
+                    params=params,
+                    json=json,
+                    headers=self._headers(discord_context, bearer_token=token),
+                )
+            return response
 
     async def request(
         self,
@@ -75,11 +140,11 @@ class RaidHubClient:
         params: dict[str, Any] | None = None,
         discord_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        headers = self._headers(discord_context)
-        async with httpx.AsyncClient(base_url=self._base_url, timeout=15) as client:
-            response = await client.request(method, path, params=params, headers=headers)
-            response.raise_for_status()
-            return response.json()
+        response = await self._send(
+            method, path, timeout=15, params=params, discord_context=discord_context
+        )
+        response.raise_for_status()
+        return response.json()
 
     async def request_envelope(
         self,
@@ -91,17 +156,16 @@ class RaidHubClient:
         discord_context: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Normalize RaidHub JSON envelopes and HTTP status without raising on transport/HTTP errors."""
-        headers = self._headers(discord_context)
         try:
-            async with httpx.AsyncClient(base_url=self._base_url, timeout=30) as client:
-                response = await client.request(
-                    method,
-                    path,
-                    params=params,
-                    json=json,
-                    headers=headers,
-                )
-        except httpx.RequestError as e:
+            response = await self._send(
+                method,
+                path,
+                timeout=30,
+                params=params,
+                json=json,
+                discord_context=discord_context,
+            )
+        except (httpx.HTTPError, ValueError) as e:
             error_id = raidhub_api.error(
                 "RAIDHUB_API_REQUEST_FAILED",
                 e,
