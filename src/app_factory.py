@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 from discord_interactions import InteractionResponseType, InteractionType
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request

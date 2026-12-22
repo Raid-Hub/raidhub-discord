@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import base64
 import json as json_codec
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -69,7 +69,7 @@ class RaidHubClient:
         self._transport = transport
 
     def _sign_discord_jwt(self, discord_context: dict[str, Any]) -> str:
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
         payload = {
             **discord_context,
             "iat": int(now.timestamp()),
@@ -166,7 +166,7 @@ class RaidHubClient:
                 discord_context=discord_context,
             )
         except (httpx.HTTPError, ValueError) as e:
-            raidhub_api.warn(
+            error_id = raidhub_api.error(
                 "RAIDHUB_API_REQUEST_FAILED",
                 e,
                 {"base_url": self._base_url, "method": method, "path": path},
@@ -174,6 +174,7 @@ class RaidHubClient:
             return {
                 "success": False,
                 "code": RaidHubEnvelopeCode.RAIDHUB_API_UNREACHABLE.value,
+                "errorId": error_id,
                 "error": {
                     "message": str(e),
                     "base_url": self._base_url,
@@ -184,7 +185,7 @@ class RaidHubClient:
 
         try:
             data: Any = response.json()
-        except Exception:
+        except ValueError:
             data = None
 
         return normalize_envelope_response(

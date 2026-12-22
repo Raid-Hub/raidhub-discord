@@ -5,15 +5,6 @@ from typing import Any
 from ..config import Settings
 from ..prom_metrics import observe_deferred_completion
 from ..raidhub_client import RaidHubClient, discord_invocation_context
-from .subscription_messages import (
-    SUBSCRIPTION_COMMAND_TITLE,
-    SUBSCRIPTION_REQUEST_FAILED_TITLE,
-)
-from .subscription_helpers import (
-    format_subscription_status_embed,
-    subscription_envelope_error_message,
-)
-from .subscription_routes import SUB_ROUTE_STATUS
 from .shared import (
     USER_FACING_GENERIC,
     application_id,
@@ -23,6 +14,15 @@ from .shared import (
     require_manage_webhooks_or_warn,
     warn_embed,
 )
+from .subscription_helpers import (
+    format_subscription_status_embed,
+    subscription_envelope_error_message,
+)
+from .subscription_messages import (
+    SUBSCRIPTION_COMMAND_TITLE,
+    SUBSCRIPTION_REQUEST_FAILED_TITLE,
+)
+from .subscription_routes import SUB_ROUTE_STATUS
 
 
 async def run_subscription_deferred(
@@ -84,7 +84,7 @@ async def run_subscription_deferred(
         inner = env.get("response") or {}
         msg = await format_subscription_status_embed(raidhub, inner)
         await patch_discord_followup_best_effort(app_id, token, msg)
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         outcome = "error"
         await report_deferred_exception(
             command="subscriptions",

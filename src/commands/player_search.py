@@ -50,7 +50,7 @@ async def run_player_search_deferred(
             "0",
         )
         await patch_discord_followup_best_effort(app_id, token, payload)
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         outcome = "error"
         await report_deferred_exception(
             command="search",
