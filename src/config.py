@@ -2,10 +2,16 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from enum import StrEnum
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+class AuthMode(StrEnum):
+    LEGACY_JWT = "legacy_jwt"
+    CLIENT_CREDENTIALS = "client_credentials"
 
 
 @dataclass(frozen=True)
@@ -19,6 +25,10 @@ class Settings:
     raidhub_api_base_url: str
     raidhub_api_key: str
     raidhub_jwt_secret: str
+    raidhub_auth_mode: AuthMode
+    auth_url: str
+    auth_client_id: str
+    auth_client_secret: str
     sentry_dsn: str
     sentry_environment: str
     sentry_release: str
@@ -40,6 +50,12 @@ def get_settings() -> Settings:
         ).strip(),
         raidhub_api_key=os.getenv("RAIDHUB_API_KEY", "").strip(),
         raidhub_jwt_secret=os.getenv("RAIDHUB_JWT_SECRET", "").strip(),
+        raidhub_auth_mode=AuthMode(
+            os.getenv("RAIDHUB_AUTH_MODE", AuthMode.LEGACY_JWT.value).strip().lower()
+        ),
+        auth_url=os.getenv("AUTH_URL", "").strip(),
+        auth_client_id=os.getenv("AUTH_CLIENT_ID", "").strip(),
+        auth_client_secret=os.getenv("AUTH_CLIENT_SECRET", "").strip(),
         sentry_dsn=os.getenv("SENTRY_DSN", "").strip(),
         sentry_environment=os.getenv("SENTRY_ENVIRONMENT", "development").strip(),
         sentry_release=os.getenv("SENTRY_RELEASE", "").strip(),
