@@ -16,7 +16,7 @@ dependencies = [
   "python-dotenv",
   "PyJWT",
   "prometheus-client",
-  "sentry-sdk[fastapi]",
+  "sentry-sdk>=3",
 ]
 
 [project.scripts]
@@ -29,7 +29,8 @@ include = ["src"]
 [project.optional-dependencies]
 dev = [
   "ruff",
-  "mypy"
+  "mypy",
+  "pytest"
 ]
 
 [tool.ruff]

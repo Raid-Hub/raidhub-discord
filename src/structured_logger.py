@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, TextIO
 
 import sentry_sdk
@@ -61,7 +61,7 @@ def _format_logfmt_value(value: Any) -> str:
 def _timestamp_utc() -> str:
     # Match Go RFC3339Nano-style UTC (microsecond precision; Python has no true ns in datetime).
     return (
-        datetime.now(timezone.utc)
+        datetime.now(UTC)
         .isoformat(timespec="microseconds")
         .replace("+00:00", "Z")
     )
@@ -85,9 +85,9 @@ class Logger:
         stream.flush()
 
     def _capture_sentry(self, *, log_key: str, err: BaseException, fields: dict[str, Any]) -> None:
-        if sentry_sdk.Hub.current.client is None:
+        if not sentry_sdk.get_client().is_active():
             return
-        with sentry_sdk.push_scope() as scope:
+        with sentry_sdk.new_scope() as scope:
             scope.set_tag("logger", self.prefix)
             scope.set_tag("log_key", log_key)
             for k, v in fields.items():

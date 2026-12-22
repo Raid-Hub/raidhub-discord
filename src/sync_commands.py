@@ -7,8 +7,8 @@ from typing import Any
 
 import httpx
 
-from .manifest import build_command_manifest
 from .config import get_settings
+from .manifest import build_command_manifest
 
 
 def _required(value: str, key: str) -> str:
@@ -40,7 +40,7 @@ async def main() -> int:
                     f"({resp.status_code}). Continuing without raid dropdown choices.",
                     file=sys.stderr,
                 )
-    except Exception as err:
+    except Exception as err:  # noqa: BLE001
         print(
             f"Warning: failed to fetch raid choices from {manifest_url}: {err}. "
             "Continuing without raid dropdown choices.",

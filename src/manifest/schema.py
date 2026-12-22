@@ -36,7 +36,7 @@ class CommandOptionDto:
     name: str
     description: str
     required: bool | None = None
-    options: list["CommandOptionDto"] | None = None
+    options: list[CommandOptionDto] | None = None
     choices: list[CommandOptionChoiceDto] | None = None
 
     def to_json(self) -> dict[str, Any]:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -49,7 +49,7 @@ class RaidHubClient:
         self._api_key = api_key
 
     def _sign_discord_jwt(self, discord_context: dict[str, Any]) -> str:
-        now = datetime.now(tz=timezone.utc)
+        now = datetime.now(tz=UTC)
         payload = {
             **discord_context,
             "iat": int(now.timestamp()),
@@ -120,7 +120,7 @@ class RaidHubClient:
 
         try:
             data: Any = response.json()
-        except Exception:
+        except ValueError:
             data = None
 
         return normalize_envelope_response(

@@ -61,8 +61,7 @@ async def player_search_render_from_state(
     nav_token: str,
 ) -> dict[str, Any]:
     page = parse_offset_page_nav_token(nav_token, default=0)
-    if page < 0:
-        page = 0
+    page = max(page, 0)
 
     qp = dict(state.get("query_params") or {})
     query = str(qp.get("query") or "").strip()
