@@ -80,7 +80,14 @@ def error_embed(title: str, description: str) -> dict[str, Any]:
     return base_embed(title=title, description=description, color=0xED42_45)
 
 
-def discord_message_for_failed_envelope(code: str, _detail: str) -> str:
+def discord_message_for_failed_envelope(code: str, _detail: str, error_id: str | None = None) -> str:
+    message = _failed_envelope_text(code)
+    if error_id:
+        return f"{message}\nError ID: `{error_id}`"
+    return message
+
+
+def _failed_envelope_text(code: str) -> str:
     if code == RaidHubEnvelopeCode.RAIDHUB_API_UNREACHABLE.value:
         return (
             "Could not connect to the RaidHub API. Set `RAIDHUB_API_BASE_URL` to a URL this "

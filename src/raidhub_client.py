@@ -102,7 +102,7 @@ class RaidHubClient:
                     headers=headers,
                 )
         except httpx.RequestError as e:
-            raidhub_api.warn(
+            error_id = raidhub_api.error(
                 "RAIDHUB_API_REQUEST_FAILED",
                 e,
                 {"base_url": self._base_url, "method": method, "path": path},
@@ -110,6 +110,7 @@ class RaidHubClient:
             return {
                 "success": False,
                 "code": RaidHubEnvelopeCode.RAIDHUB_API_UNREACHABLE.value,
+                "errorId": error_id,
                 "error": {
                     "message": str(e),
                     "base_url": self._base_url,
