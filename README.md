@@ -10,6 +10,15 @@ Backend for the RaidHub Discord application: it receives [Discord interactions](
 
 When the RaidHub API runs with production-style auth, configure the API key in `.env` to match what the API expects (see comments in `.env.example`).
 
+## API authentication
+
+The bot always sends `RAIDHUB_API_KEY` as `x-api-key`. `RAIDHUB_AUTH_MODE` picks the second credential:
+
+- `legacy_jwt` (default): a short JWT signed with `RAIDHUB_JWT_SECRET` carries the Discord invocation context.
+- `client_credentials`: the bot fetches an access token from the RaidHub Auth service (`AUTH_URL`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, sent as HTTP Basic to `POST /token`) and sends it as `Authorization: Bearer`. The token is cached and refreshed shortly before it expires, and a 401 from the API triggers one refresh and retry. The invocation context is not sent in this mode.
+
+Set the client secret only through the host's environment or secret store. Startup fails if the mode is `client_credentials` and any `AUTH_*` value is missing.
+
 ## Slash command sync
 
 After changing command definitions, push them to Discord with the `sync-discord-commands` console script from this package.
