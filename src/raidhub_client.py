@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import base64
+import json as json_codec
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -12,6 +14,7 @@ from .raidhub_client_types import RaidHubEnvelopeCode
 from .token_provider import ClientCredentialsTokenProvider
 
 DISCORD_AUTH_SCHEME = "Discord"
+DISCORD_CONTEXT_HEADER = "x-raidhub-discord-context"
 
 
 def discord_invocation_context(
@@ -85,6 +88,11 @@ class RaidHubClient:
             headers["x-api-key"] = self._api_key
         if bearer_token is not None:
             headers["authorization"] = f"Bearer {bearer_token}"
+            if discord_context:
+                encoded = json_codec.dumps(discord_context, separators=(",", ":"))
+                headers[DISCORD_CONTEXT_HEADER] = (
+                    base64.urlsafe_b64encode(encoded.encode()).decode().rstrip("=")
+                )
         elif discord_context:
             headers["authorization"] = (
                 f"{DISCORD_AUTH_SCHEME} {self._sign_discord_jwt(discord_context)}"

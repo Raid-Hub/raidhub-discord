@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import unittest
 
 import httpx
@@ -64,7 +65,9 @@ class ClientCredentialsTokenProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(str(request.url), f"{AUTH_URL}/token")
         expected = base64.b64encode(b"bot-id:bot-secret").decode()
         self.assertEqual(request.headers["authorization"], f"Basic {expected}")
-        self.assertEqual(request.content, b"grant_type=client_credentials")
+        self.assertEqual(
+            request.content, b"grant_type=client_credentials&scope=raidhub%3Aread+raidhub%3Abot"
+        )
 
     async def test_cached_token_is_reused_until_refresh_window(self) -> None:
         server = FakeAuthServer(expires_in=900)
@@ -143,9 +146,7 @@ class ClientCredentialsTokenProviderTests(unittest.IsolatedAsyncioTestCase):
 
 
 class RaidHubClientBearerTests(unittest.IsolatedAsyncioTestCase):
-    def make_client(
-        self, auth: FakeAuthServer, api_handler: httpx.MockTransport
-    ) -> RaidHubClient:
+    def make_client(self, auth: FakeAuthServer, api_handler: httpx.MockTransport) -> RaidHubClient:
         return RaidHubClient(
             API_URL,
             "unused-secret",
@@ -233,6 +234,43 @@ class RaidHubClientBearerTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["success"])
         self.assertEqual(result["code"], "RaidHubApiUnreachable")
 
+    async def test_discord_context_is_sent_in_its_own_header_beside_the_bearer(self) -> None:
+        seen: list[httpx.Request] = []
+
+        async def api(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return httpx.Response(200, json={"success": True})
+
+        context = {
+            "interactionId": "1",
+            "commandName": "subscribe",
+            "userId": "2",
+            "guildId": "3",
+            "channelId": "4",
+            "routeId": "PUT x",
+        }
+        client = self.make_client(FakeAuthServer(), httpx.MockTransport(api))
+        await client.request_envelope("PUT", "/x", discord_context=context)
+
+        headers = seen[0].headers
+        self.assertEqual(headers["authorization"], "Bearer token-1")
+        encoded = headers["x-raidhub-discord-context"]
+        self.assertNotIn("=", encoded)
+        decoded = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+        self.assertEqual(decoded, context)
+
+    async def test_no_context_header_without_discord_context(self) -> None:
+        seen: list[httpx.Request] = []
+
+        async def api(request: httpx.Request) -> httpx.Response:
+            seen.append(request)
+            return httpx.Response(200, json={"success": True})
+
+        client = self.make_client(FakeAuthServer(), httpx.MockTransport(api))
+        await client.request_envelope("GET", "/x")
+
+        self.assertNotIn("x-raidhub-discord-context", seen[0].headers)
+
     async def test_legacy_mode_still_signs_discord_context(self) -> None:
         seen: list[httpx.Request] = []
 
@@ -246,6 +284,7 @@ class RaidHubClientBearerTests(unittest.IsolatedAsyncioTestCase):
         await client.request_envelope("GET", "/x", discord_context={"userId": "1"})
 
         self.assertTrue(seen[0].headers["authorization"].startswith("Discord "))
+        self.assertNotIn("x-raidhub-discord-context", seen[0].headers)
 
 
 if __name__ == "__main__":

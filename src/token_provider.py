@@ -30,10 +30,12 @@ class ClientCredentialsTokenProvider:
         transport: httpx.AsyncBaseTransport | None = None,
         clock: Callable[[], float] = time.monotonic,
         refresh_skew_seconds: float = 60.0,
+        scope: str = "raidhub:read raidhub:bot",
     ) -> None:
         self._token_url = f"{auth_url.rstrip('/')}/token"
         self._client_id = client_id
         self._client_secret = client_secret
+        self._scope = scope
         self._transport = transport
         self._clock = clock
         self._refresh_skew_seconds = refresh_skew_seconds
@@ -62,7 +64,7 @@ class ClientCredentialsTokenProvider:
             async with httpx.AsyncClient(timeout=15, transport=self._transport) as client:
                 response = await client.post(
                     self._token_url,
-                    data={"grant_type": "client_credentials"},
+                    data={"grant_type": "client_credentials", "scope": self._scope},
                     auth=(self._client_id, self._client_secret),
                 )
             response.raise_for_status()

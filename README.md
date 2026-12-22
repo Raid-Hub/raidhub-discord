@@ -15,7 +15,7 @@ When the RaidHub API runs with production-style auth, configure the API key in `
 The bot always sends `RAIDHUB_API_KEY` as `x-api-key`. `RAIDHUB_AUTH_MODE` picks the second credential:
 
 - `legacy_jwt` (default): a short JWT signed with `RAIDHUB_JWT_SECRET` carries the Discord invocation context.
-- `client_credentials`: the bot fetches an access token from the RaidHub Auth service (`AUTH_URL`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, sent as HTTP Basic to `POST /token`) and sends it as `Authorization: Bearer`. The token is cached and refreshed shortly before it expires, and a 401 from the API triggers one refresh and retry. The invocation context is not sent in this mode.
+- `client_credentials`: the bot fetches an access token from the RaidHub Auth service (`AUTH_URL`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, sent as HTTP Basic to `POST /token`) and sends it as `Authorization: Bearer`. The token is cached and refreshed shortly before it expires, and a 401 from the API triggers one refresh and retry. The token is requested with scope `raidhub:read raidhub:bot`, and the Discord invocation context (guild and channel id) travels in a separate `X-RaidHub-Discord-Context` header as base64url JSON, which the API honors only for a bot token.
 
 Set the client secret only through the host's environment or secret store. Startup fails if the mode is `client_credentials` and any `AUTH_*` value is missing.
 
