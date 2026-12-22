@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -7,10 +8,10 @@ from urllib.parse import urlparse
 from ..raidhub_client import RaidHubClient
 
 _CLAN_GROUP_ID_PATTERNS = (
-    re.compile(r"(?:https?://)?(?:www\.)?raidhub\.io/clan/(\d+)", re.I),
-    re.compile(r"(?:https?://)?(?:www\.)?bungie\.net/[^?\s]*[?&]group(?:id|Id)=(\d+)", re.I),
-    re.compile(r"/GroupV2/(\d+)", re.I),
-    re.compile(r"/clan/(\d+)", re.I),
+    re.compile(r"(?:https?://)?(?:www\.)?raidhub\.io/clan/(\d+)", re.IGNORECASE),
+    re.compile(r"(?:https?://)?(?:www\.)?bungie\.net/[^?\s]*[?&]group(?:id|Id)=(\d+)", re.IGNORECASE),
+    re.compile(r"/GroupV2/(\d+)", re.IGNORECASE),
+    re.compile(r"/clan/(\d+)", re.IGNORECASE),
 )
 
 
@@ -24,13 +25,11 @@ def parse_clan_group_id(raw: str) -> str | None:
         m = pat.search(s)
         if m:
             return m.group(1)
-    try:
+    with contextlib.suppress(ValueError):
         path = urlparse(s).path or ""
         for seg in reversed([p for p in path.split("/") if p]):
             if seg.isdigit() and len(seg) >= 5:
                 return seg
-    except Exception:
-        pass
     return None
 
 
@@ -49,7 +48,7 @@ def bungie_emblem_url(icon_path: str | None) -> str | None:
     path = icon_path.strip()
     if not path:
         return None
-    if path.startswith("http://") or path.startswith("https://"):
+    if path.startswith(("http://", "https://")):
         return path
     return f"https://www.bungie.net{path}"
 

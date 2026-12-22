@@ -87,7 +87,7 @@ async def try_handle_pager_component(interaction: dict[str, Any]) -> dict[str, A
         return {"content": reg.expired_message}
     try:
         return await reg.render(state, session_id, nav_token)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         pagination_log.error(
             "PAGER_RENDER_FAILED", e, {"prefix": prefix, "nav_token": nav_token}
         )

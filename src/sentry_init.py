@@ -17,7 +17,10 @@ def init_sentry(settings: Settings) -> None:
         environment=settings.sentry_environment or "development",
         release=settings.sentry_release or None,
         # FastAPI integration auto-enables when fastapi is installed.
-        send_default_pii=settings.sentry_send_default_pii,
+        data_collection={
+            "user_info": settings.sentry_send_default_pii,
+            "cookies": {"mode": "denylist" if settings.sentry_send_default_pii else "off"},
+        },
         traces_sample_rate=settings.sentry_traces_sample_rate,
     )
     ingress.info(
