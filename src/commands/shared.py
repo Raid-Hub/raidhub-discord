@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -124,7 +124,7 @@ def iso_to_discord_relative(iso_value: Any) -> str:
     except ValueError:
         return "—"
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     ts = int(dt.timestamp())
     return f"<t:{ts}:R>"
 
