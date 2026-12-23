@@ -5,6 +5,8 @@ import sentry_sdk
 from .config import Settings
 from .log import ingress
 
+CLIENT_IP_HEADERS = ["x-forwarded-for", "x-real-ip", "cf-connecting-ip", "true-client-ip"]
+
 
 def init_sentry(settings: Settings) -> None:
     dsn = settings.sentry_dsn.strip()
@@ -20,6 +22,13 @@ def init_sentry(settings: Settings) -> None:
         data_collection={
             "user_info": settings.sentry_send_default_pii,
             "cookies": {"mode": "denylist" if settings.sentry_send_default_pii else "off"},
+            "stack_frame_variables": settings.sentry_send_default_pii,
+            "http_headers": {
+                "request": {
+                    "mode": "denylist",
+                    "terms": [] if settings.sentry_send_default_pii else CLIENT_IP_HEADERS,
+                }
+            },
         },
         traces_sample_rate=settings.sentry_traces_sample_rate,
     )
