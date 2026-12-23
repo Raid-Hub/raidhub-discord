@@ -59,7 +59,7 @@ def get_settings() -> Settings:
         sentry_dsn=os.getenv("SENTRY_DSN", "").strip(),
         sentry_environment=os.getenv("SENTRY_ENVIRONMENT", "development").strip(),
         sentry_release=os.getenv("SENTRY_RELEASE", "").strip(),
-        sentry_send_default_pii=os.getenv("SENTRY_SEND_DEFAULT_PII", "true")
+        sentry_send_default_pii=os.getenv("SENTRY_SEND_DEFAULT_PII", "false")
         .strip()
         .lower()
         == "true",
