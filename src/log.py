@@ -19,3 +19,6 @@ pagination = Logger("DISCORD_PAGER")
 
 # Slash deferred work + Discord PATCH follow-ups to ``@original``
 handlers = Logger("DISCORD_HANDLERS")
+
+# Discord Gateway listener that forwards support-forum events
+grok_support = Logger("GROK_SUPPORT")

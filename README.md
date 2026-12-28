@@ -27,6 +27,14 @@ After changing command definitions, push them to Discord with the `sync-discord-
 - Set `DISCORD_GUILD_ID` for **guild** commands while iterating (updates show up quickly in that server).
 - Set `DISCORD_SYNC_DRY_RUN=true` to print the payload without calling Discord.
 
+## Support forum forwarding (optional)
+
+When `GROK_SUPPORT_WEBHOOK_URL`, `GROK_SUPPORT_WEBHOOK_SECRET`, and `DISCORD_BOT_TOKEN` are all set, the FastAPI process starts a background Discord Gateway listener and POSTs matching `THREAD_CREATE` / `MESSAGE_CREATE` events to the webhook (`Authorization: Bearer <GROK_SUPPORT_WEBHOOK_SECRET>`). If any of those three values is empty, startup logs that the listener is disabled and continues normally.
+
+Defaults watch guild `1073017226988376235` and forum parents `1131583519878037524` (`#bug-reports`) and `1131582720217194506` (`#feature-requests`). Override with `GROK_SUPPORT_GUILD_ID` and comma-separated `GROK_SUPPORT_FORUM_CHANNEL_IDS` if needed.
+
+In the Discord Developer Portal, enable the **Message Content** privileged intent for this bot application, and confirm the bot has **View Channel** and **Read Message History** on both watched forum channels. Run a single uvicorn worker: each worker would otherwise open its own Gateway session and duplicate webhook deliveries.
+
 ## Observability (optional)
 
 Logging level is controlled with `LOG_LEVEL`. You can point `SENTRY_DSN` (and related `SENTRY_*` variables) at Sentry for error reporting; see `.env.example` for the full set.
