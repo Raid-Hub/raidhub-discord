@@ -13,6 +13,7 @@ dependencies = [
   "uvicorn",
   "pynacl",
   "httpx",
+  "websockets",
   "python-dotenv",
   "PyJWT",
   "prometheus-client",

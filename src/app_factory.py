@@ -20,6 +20,7 @@ from .commands import (
 )
 from .config import AuthMode, Settings, get_settings
 from .discord_auth import verify_discord_signature_with_reason
+from .grok_support import start_support_listener, stop_support_listener
 from .log import ingress
 from .pagination import try_handle_pager_component
 from .prom_metrics import metrics_response, observe_interaction
@@ -85,7 +86,18 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         _validate_startup_settings()
-        yield
+        listener_task = None
+        try:
+            listener_task = start_support_listener(settings)
+        except Exception as err:  # noqa: BLE001
+            ingress.warn("GROK_SUPPORT_LISTENER_START_FAILED", err, {})
+        try:
+            yield
+        finally:
+            try:
+                await stop_support_listener(listener_task)
+            except Exception as err:  # noqa: BLE001
+                ingress.warn("GROK_SUPPORT_LISTENER_STOP_FAILED", err, {})
 
     app = FastAPI(title="raidhub-discord", lifespan=lifespan)
 
@@ -140,15 +152,13 @@ def create_app() -> FastAPI:
 
         try:
             interaction = json.loads(raw_body.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except UnicodeDecodeError, json.JSONDecodeError:
             ingress.warn(
                 "DISCORD_INTERACTION_INVALID_JSON",
                 None,
                 {"body_len": len(raw_body)},
             )
-            observe_interaction(
-                handler="invalid_json", status="rejected", started_monotonic=t0
-            )
+            observe_interaction(handler="invalid_json", status="rejected", started_monotonic=t0)
             return JSONResponse(_msg("Invalid interaction payload."), status_code=400)
         interaction_type = interaction.get("type")
         ingress.info("DISCORD_INTERACTION_TYPE", {"type": interaction_type})
@@ -178,9 +188,7 @@ def create_app() -> FastAPI:
                 status="ok",
                 started_monotonic=t0,
             )
-            return JSONResponse(
-                {"type": InteractionResponseType.UPDATE_MESSAGE, "data": updated}
-            )
+            return JSONResponse({"type": InteractionResponseType.UPDATE_MESSAGE, "data": updated})
 
         if interaction_type != InteractionType.APPLICATION_COMMAND:
             ingress.warn("DISCORD_INTERACTION_UNSUPPORTED", None, {"type": interaction_type})
